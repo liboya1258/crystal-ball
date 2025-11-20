@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>星云晶体 // 移动适配版</title>
+    <style>
+        /* === 1. 基础设置 === */
+        :root {
+            --text-light: #ffffff;
+            --text-dim: rgba(255, 255, 255, 0.7);
+            --accent: #00d2ff; 
+            --button-text-dark: #2c3e50;
+        }
+
+        body {
+            margin: 0; padding: 0; overflow: hidden;
+            background-color: #050510; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text-light);
+            overscroll-behavior: none;
+            touch-action: none; /* 禁止默认触摸行为 */
+        }
+
+        #canvas-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0;
+        }
+
+        /* === 2. UI 层布局 === */
+        .ui {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10;
+            pointer-events: none;
+            padding: 30px; box-sizing: border-box;
+            display: flex; flex-direction: column; 
+            /* 默认电脑端布局：两端对齐 */
+            justify-content: space-between; 
+        }
+
+        header { display: flex; justify-content: space-between; align-items: center; pointer-events: auto; }
+        
+        .logo { 
+            font-weight: 800; font-size: 1.4rem; letter-spacing: 2px; 
+            color: var(--text-light); text-shadow: 0 0 15px rgba(0, 210, 255, 0.4);
+        }
+        
+        .nav a {
+            color: var(--text-dim); text-decoration: none; margin-left: 20px; font-size: 0.9rem; letter-spacing: 1px; text-transform: uppercase; transition: 0.3s;
+        }
+
+        .hero { pointer-events: auto; margin-left: 5%; margin-bottom: 5%; transition: all 0.3s; }
+        h1 {
+            font-size: 4.5rem; line-height: 1; margin: 0 0 20px 0; 
+            color: var(--text-light); text-shadow: 0 0 30px rgba(0, 210, 255, 0.5);
+        }
+        p { font-size: 1.1rem; color: var(--text-dim); margin-bottom: 30px; max-width: 500px; line-height: 1.5; }
+
+        .btn {
+            display: inline-block; padding: 12px 40px; 
+            background: var(--accent); color: var(--button-text-dark); 
+            border-radius: 50px; text-decoration: none; font-weight: bold; letter-spacing: 1px;
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.6);
+            cursor: pointer;
+        }
+
+        footer { color: var(--text-dim); font-size: 0.8rem; margin-left: 5%; }
+
+        /* === 3. 启动遮罩层 (强制用户交互以获取权限) === */
+        #start-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 5, 16, 0.95);
+            z-index: 100;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 0.5s;
+            pointer-events: auto;
+        }
+        #start-btn {
+            padding: 20px 60px; font-size: 1.5rem; border: 2px solid var(--accent);
+            background: transparent; color: var(--accent); border-radius: 50px;
+            cursor: pointer; box-shadow: 0 0 30px rgba(0, 210, 255, 0.3);
+        }
+        #start-tips {
+            margin-top: 20px; color: #888; font-size: 0.9rem; text-align: center; padding: 0 20px;
+        }
+
+        /* === 4. 移动端深度适配 (@media) === */
+        @media (max-width: 768px) {
+            /* 布局改为从上到下排列，不再是两端对齐 */
+            .ui { justify-content: flex-start; padding: 20px; }
+            
+            header { margin-bottom: 40px; } /* logo 和 内容拉开距离 */
+            .nav { display: none; } /* 手机端隐藏导航链接 */
+
+            /* 将文字区域强制置顶 */
+            .hero { 
+                margin-left: 0; 
+                margin-bottom: 0; 
+                text-align: center; 
+                width: 100%;
+                margin-top: 0; /* 紧贴 Header 下方 */
+            }
+
+            h1 { font-size: 3rem; margin-bottom: 15px; }
+            p { font-size: 0.9rem; margin: 0 auto 20px auto; }
+            
+            footer { 
+                position: absolute; bottom: 20px; left: 0; width: 100%; 
+                text-align: center; margin-left: 0; 
+            }
+            
+            /* 隐藏页面内的 Start 按钮，因为我们有全屏遮罩了 */
+            .hero .btn { display: none; }
+        }
+
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="start-overlay">
+        <button id="start-btn">点击开始体验</button>
+        <div id="start-tips">需要陀螺仪权限以启用体感控制<br>(请在浏览器中打开，而非微信内置浏览器)</div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div class="ui">
+        <header>
+            <div class="logo">NEBULA // M</div>
+            <div class="nav">
+                <a href="#">Mission</a>
+                <a href="#">Vision</a>
+            </div>
+        </header>
+        <div class="hero">
+            <h1>INFINITE<br>HORIZON</h1>
+            <p>转动手机，探索深邃星云。<br>高灵敏度体感交互。</p>
+            <a href="#" class="btn">EXPLORE</a>
+        </div>
+        <footer>
+            System Online // Mobile Ready
+        </footer>
+    </div>
+
+    <script>
+        // === 1. 场景设置 ===
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050510); 
+        scene.fog = new THREE.FogExp2(0x050510, 0.02); 
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        // 移动端适配：稍微把相机拉远一点，或者把物体放低一点
+        camera.position.z = 7; 
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        function getGlowTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32; canvas.height = 32;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+            gradient.addColorStop(0, 'rgba(255,255,255,1)');
+            gradient.addColorStop(0.4, 'rgba(0,210,255,0.5)');
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 32, 32);
+            return new THREE.CanvasTexture(canvas);
+        }
+        const glowTexture = getGlowTexture();
+
+        // === 2. 创建物体 ===
+        const group = new THREE.Group();
+        // 移动端布局修正：将球体稍微下移，避免挡住上方的文字
+        if (window.innerWidth < 768) {
+            group.position.y = -1.5; 
+        }
+        scene.add(group);
+
+        // A. 晶体
+        const geometry = new THREE.IcosahedronGeometry(1.8, 0);
+        const crystalMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0x00aaff, roughness: 0.1, metalness: 0.1,
+            clearcoat: 1.0, transmission: 0.6, thickness: 0.5,
+            flatShading: true, transparent: true, opacity: 0.9,
+            emissive: 0x00d2ff, emissiveIntensity: 0.2
+        });
+        const crystalMesh = new THREE.Mesh(geometry, crystalMaterial);
+        group.add(crystalMesh);
+
+        // B. 线框
+        const wireGeo = new THREE.WireframeGeometry(geometry);
+        const wireMat = new THREE.LineBasicMaterial({ 
+            color: 0x00d2ff, transparent: true, opacity: 0.7, linewidth: 2, blending: THREE.AdditiveBlending 
+        });
+        const wireframe = new THREE.LineSegments(wireGeo, wireMat);
+        wireframe.scale.set(1.005, 1.005, 1.005);
+        group.add(wireframe);
+
+        // C. 光晕
+        const spriteMaterial = new THREE.SpriteMaterial({ 
+            map: glowTexture, color: 0x00d2ff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending 
+        });
+        const glowSprite = new THREE.Sprite(spriteMaterial);
+        glowSprite.scale.set(8, 8, 1); 
+        group.add(glowSprite); 
+
+        // === 3. 星空粒子 ===
+        const particlesGeo = new THREE.BufferGeometry();
+        const particlesCount = 1500;
+        const posArray = new Float32Array(particlesCount * 3);
+        const colorsArray = new Float32Array(particlesCount * 3);
+        const particleColor = new THREE.Color();
+
+        for(let i = 0; i < particlesCount * 3; i+=3) {
+            posArray[i] = (Math.random() - 0.5) * 60;
+            posArray[i+1] = (Math.random() - 0.5) * 60;
+            posArray[i+2] = (Math.random() - 0.5) * 60;
+            particleColor.setHSL(0.5 + Math.random() * 0.2, 0.8, 0.6 + Math.random() * 0.2);
+            colorsArray[i] = particleColor.r; colorsArray[i+1] = particleColor.g; colorsArray[i+2] = particleColor.b;
+        }
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        particlesGeo.setAttribute('color', new THREE.BufferAttribute(colorsArray, 3));
+        
+        const particlesMat = new THREE.PointsMaterial({
+            size: 0.3, map: glowTexture, transparent: true, opacity: 0.7,
+            blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true
+        });
+        const starField = new THREE.Points(particlesGeo, particlesMat);
+        scene.add(starField);
+
+        // === 4. 灯光 ===
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.05); 
+        scene.add(ambientLight);
+        const pointLight1 = new THREE.PointLight(0xaaffff, 1.5, 50);
+        pointLight1.position.set(5, 5, 5);
+        scene.add(pointLight1);
+        const pointLight2 = new THREE.PointLight(0xff00ff, 0.8, 50);
+        pointLight2.position.set(-5, -5, -5);
+        scene.add(pointLight2);
+
+        // === 5. 交互核心逻辑 (解决权限问题的关键) ===
+        
+        let targetX = 0;
+        let targetY = 0;
+        let mouseX = 0;
+        let mouseY = 0;
+        const windowHalfX = window.innerWidth / 2;
+        const windowHalfY = window.innerHeight / 2;
+
+        // 通用输入处理
+        function handleInput(x, y) {
+            mouseX = (x - windowHalfX) * 0.001;
+            mouseY = (y - windowHalfY) * 0.001;
+        }
+        document.addEventListener('mousemove', (e) => handleInput(e.clientX, e.clientY));
+        document.addEventListener('touchmove', (e) => {
+            if(e.touches.length > 0) handleInput(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        // 陀螺仪处理函数
+        function handleOrientation(event) {
+            const x = Math.min(Math.max(event.gamma, -45), 45) || 0; 
+            const y = Math.min(Math.max(event.beta, -45), 45) || 0;
+            mouseX = x * 0.05; 
+            mouseY = y * 0.05;
+        }
+
+        // === 启动按钮逻辑 ===
+        const startBtn = document.getElementById('start-btn');
+        const overlay = document.getElementById('start-overlay');
+
+        startBtn.addEventListener('click', async () => {
+            // 1. 隐藏遮罩
+            overlay.style.opacity = '0';
+            setTimeout(() => overlay.style.display = 'none', 500);
+
+            // 2. 尝试请求陀螺仪权限 (iOS 13+)
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                try {
+                    const response = await DeviceOrientationEvent.requestPermission();
+                    if (response === 'granted') {
+                        window.addEventListener('deviceorientation', handleOrientation);
+                    } else {
+                        alert("陀螺仪权限被拒绝，将仅使用触摸控制。");
+                    }
+                } catch (error) {
+                    console.error(error);
+                    // 如果非 HTTPS 环境可能会报错，降级处理
+                }
+            } else {
+                // 3. Android 或 电脑 (直接尝试监听)
+                window.addEventListener('deviceorientation', handleOrientation);
+            }
+        });
+
+        // === 6. 动画循环 ===
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+
+            // 基础动画
+            const floatOffset = (window.innerWidth < 768) ? -1.5 : 0; // 保持移动端下移状态
+            group.position.y = floatOffset + Math.sin(time * 0.5) * 0.2; 
+            group.rotation.y += 0.002;
+
+            // 交互跟随 (Lerp)
+            targetX = mouseX * 2; 
+            targetY = mouseY * 2;
+            group.rotation.y += 0.05 * (targetX - group.rotation.y);
+            group.rotation.x += 0.05 * (targetY - group.rotation.x);
+
+            // 背景视差
+            starField.rotation.y = -group.rotation.y * 0.2;
+            starField.rotation.x = -group.rotation.x * 0.2;
+
+            // 效果动画
+            glowSprite.scale.set(8 + Math.sin(time * 2) * 0.8, 8 + Math.sin(time * 2) * 0.8, 1);
+            pointLight1.position.x = Math.sin(time * 0.7) * 8;
+            pointLight1.position.y = Math.cos(time * 0.5) * 8;
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            
+            // 动态调整移动端位置
+            if (window.innerWidth < 768) {
+                group.position.y = -1.5;
+            } else {
+                group.position.y = 0;
+            }
+        });
+    </script>
+</body>
+</html>
